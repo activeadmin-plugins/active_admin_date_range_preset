@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- active_admin_theme 4 date inputs (`data-aat-date`): a date field gets `YYYY-MM-DD`
+  and a datetime field `YYYY-MM-DD HH:MM` on both ends, with `:SS` when its `step`
+  allows seconds, whatever `show_time` says. The plugin no longer picks the theme's
+  hidden picker input as the end of a range: a form pair filled the start field
+  with the end of the range and left the "to" field empty, and a
+  `*_lteq_datetime_picker` end lost the start of the next day.
+
 ## 1.1.0 (2026-12-01)
 
 ### Added
