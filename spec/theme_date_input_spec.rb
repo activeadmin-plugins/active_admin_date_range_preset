@@ -27,6 +27,19 @@ describe 'active_admin_theme ISO date inputs', type: :feature, js: true do
     JS
   end
 
+  # A Formtastic .datetime_preset_pair: one input per wrapper, the "to" input
+  # in the next wrapper. #{id}_box holds both, so range() finds them.
+  def inject_pair(id, type, step: nil)
+    attrs = %(type="#{type}"#{step ? %( step="#{step}") : ''})
+    page.execute_script(<<~JS)
+      document.querySelector('form').insertAdjacentHTML('afterbegin',
+        '<div id="#{id}_box">' +
+        '<div id="#{id}" class="datetime_preset_pair"><label>From</label><input #{attrs} name="p[from]" data-range="from"></div>' +
+        '<div><label>To</label><input #{attrs} name="p[to]" data-range="to"></div>' +
+        '</div>');
+    JS
+  end
+
   def load_theme
     page.execute_script(<<~JS, THEME_DATE_INPUT)
       var script = document.createElement('script');
@@ -78,13 +91,23 @@ describe 'active_admin_theme ISO date inputs', type: :feature, js: true do
       expect(valid?('aat_datetime')).to be(true)
     end
 
-    it 'steps a human-readable date range back to the same day' do
-      inject_filter('aat_date_hr', 'date', 'published_on')
+    it 'fills a form pair with the "to" input in the next wrapper' do
+      inject_pair('aat_pair', 'date')
       load_theme
-      init('aat_date_hr', date_to_human_readable: true)
-      pick('aat_date_hr')
+      init('aat_pair')
+      pick('aat_pair')
 
-      expect(range('aat_date_hr')).to eq(%w[2026-09-30 2026-09-30])
+      expect(range('aat_pair_box')).to eq(%w[2026-09-30 2026-10-01])
+    end
+
+    it 'writes seconds into a form pair whose step allows them' do
+      inject_pair('aat_pair_s', 'datetime-local', step: 1)
+      load_theme
+      init('aat_pair_s', date_to_human_readable: true)
+      pick('aat_pair_s')
+
+      expect(range('aat_pair_s_box')).to eq(['2026-09-30 00:00:00', '2026-09-30 23:59:59'])
+      expect(valid?('aat_pair_s_box')).to be(true)
     end
 
     it 'ends a human-readable datetime range at the last whole minute' do
@@ -117,14 +140,32 @@ describe 'active_admin_theme ISO date inputs', type: :feature, js: true do
 
       expect(range('aat_early')).to eq(['2026-09-30 00:00', '2026-10-01 00:00'])
     end
+
+    it 'fills a form pair' do
+      inject_pair('aat_pair_early', 'datetime-local')
+      init('aat_pair_early')
+      load_theme
+      pick('aat_pair_early')
+
+      expect(range('aat_pair_early_box')).to eq(['2026-09-30 00:00', '2026-10-01 00:00'])
+    end
   end
 
+  # The plugin dispatches input and change on every field it writes; the
+  # theme sets the helper value without events.
   it 'leaves the helper inputs to the theme' do
     inject_filter('aat_sync', 'datetime-local', 'published_at')
     load_theme
     init('aat_sync')
+    page.execute_script(<<~JS)
+      window.helperEvents = 0;
+      document.querySelectorAll('#aat_sync .aat-date-input-native').forEach(function (helper) {
+        helper.addEventListener('input', function () { window.helperEvents++; });
+      });
+    JS
     pick('aat_sync')
 
+    expect(page.evaluate_script('window.helperEvents')).to eq(0)
     expect(helper_values('aat_sync')).to eq(['2026-09-30T00:00', '2026-10-01T00:00'])
   end
 end

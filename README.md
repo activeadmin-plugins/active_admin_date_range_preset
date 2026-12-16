@@ -172,7 +172,8 @@ The value format follows the input's `type`:
 
 active_admin_theme 4 turns date and datetime-local inputs into text fields
 marked with `data-aat-date`. The plugin formats those by that attribute, with
-a space in place of the `T`: `2015-06-10 00:00`.
+a space in place of the `T`: `2015-06-10 00:00`, with `:SS` when the `step`
+allows seconds.
 
 `data-show-time` overrides `show_time` for that pair, in both directions.
 
