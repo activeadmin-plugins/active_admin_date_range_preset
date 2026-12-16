@@ -170,6 +170,10 @@ The value format follows the input's `type`:
 | `type="datetime-local"` | `2015-06-10T00:00`, with `:SS` when its `step` allows seconds |
 | text | `2015-06-10`, or `2015-06-10 00:00:00` with `show_time` |
 
+active_admin_theme 4 turns date and datetime-local inputs into text fields
+marked with `data-aat-date`. The plugin formats those by that attribute, with
+a space in place of the `T`: `2015-06-10 00:00`.
+
 `data-show-time` overrides `show_time` for that pair, in both directions.
 
 ### Filters

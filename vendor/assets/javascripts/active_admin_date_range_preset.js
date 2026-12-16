@@ -69,14 +69,23 @@
     return (num < 10 ? '0' : '') + num;
   }
 
-  // Native date inputs only accept ISO values, so the input's type picks the
-  // format; text inputs keep the format the plugin has always written.
+  // active_admin_theme turns date and datetime-local inputs into text fields
+  // and keeps the original type in data-aat-date.
+  function fieldKind(input) {
+    return input.getAttribute('data-aat-date') || input.type;
+  }
+
+  // Native date inputs only accept ISO values, so the field kind picks the
+  // format; text inputs keep the format the plugin has always written. The
+  // theme's text fields show a datetime with a space, not the "T".
   function formatFor(input, date, opts) {
     var ymd = date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
     var hm = pad(date.getHours()) + ':' + pad(date.getMinutes());
     var hms = hm + ':' + pad(date.getSeconds());
-    if (input.type === 'date') { return ymd; }
-    if (input.type === 'datetime-local') { return ymd + 'T' + (allowsSeconds(input) ? hms : hm); }
+    var kind = fieldKind(input);
+    var separator = input.type === 'text' ? ' ' : 'T';
+    if (kind === 'date') { return ymd; }
+    if (kind === 'datetime-local') { return ymd + separator + (allowsSeconds(input) ? hms : hm); }
     return opts.show_time ? ymd + ' ' + hms : ymd;
   }
 
@@ -120,8 +129,9 @@
     return option.jquery ? option[0] || null : option;
   }
 
+  // .aat-date-input-native is active_admin_theme's nameless picker helper.
   function fieldInputs(el) {
-    return el.querySelectorAll('input:not([type="hidden"]):not([type="submit"])');
+    return el.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not(.aat-date-input-native)');
   }
 
   // A wrapper holding both inputs (a date_range filter) uses its first and
