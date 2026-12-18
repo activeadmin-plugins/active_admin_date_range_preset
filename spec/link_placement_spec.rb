@@ -43,6 +43,51 @@ describe 'where the "Set range" link sits', type: :feature, js: true do
     end
   end
 
+  # The label text and the floated link share one line. A label that fits on a
+  # line but leaves no room for the link used to push the link below the label
+  # box, onto the fields' line, and squeeze both fields. Lengths 20 and 52 never
+  # did; the ones in between did.
+  context 'in the sidebar filter with a long label' do
+    before do
+      ActiveAdmin.register Post do
+        config.filters = true
+
+        filter :created_at, as: :date_range, label: 'a' * 20
+        filter :updated_at, as: :date_range, label: 'b' * 29
+        filter :published_at, as: :date_range, label: 'c' * 34
+      end
+      Rails.application.reload_routes!
+      visit '/admin/posts'
+      page.find('#q_published_at_input a.btn_timerange')
+    end
+
+    let(:geometries) do
+      %w[created_at updated_at published_at].map do |name|
+        page.evaluate_script(<<~JS)
+          (function () {
+            var wrap  = document.querySelector('#q_#{name}_input');
+            var label = wrap.querySelector('label').getBoundingClientRect();
+            var link  = wrap.querySelector('a.btn_timerange').getBoundingClientRect();
+            var field = wrap.querySelector('input:not([type="hidden"])').getBoundingClientRect();
+            return { labelBottom: label.bottom, linkBottom: link.bottom, fieldWidth: field.width };
+          })();
+        JS
+      end
+    end
+
+    it 'keeps the link inside the label box' do
+      geometries.each do |g|
+        expect(g['linkBottom']).to be <= g['labelBottom'] + 1
+      end
+    end
+
+    it 'leaves the fields as wide as with a short label' do
+      widths = geometries.map { |g| g['fieldWidth'] }
+
+      expect(widths.max - widths.min).to be < 1
+    end
+  end
+
   # The sidebar is the other half of the same CSS rule. There the label and the
   # link share a narrow panel, right alignment is what the README shows, and
   # nothing here should change it.
