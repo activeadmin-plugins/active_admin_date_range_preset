@@ -5,11 +5,8 @@
 ### Fixed
 
 - A sidebar filter label of about 30 characters no longer squeezes the date fields.
-  The floated "Set range" link sat outside the label's box, so when the label text
-  fit a line but left no room for the link, the link dropped onto the fields' line
-  and both fields shrank (115px to 80px in one app, so the placeholder read
-  `YYYY-M`). The label now contains the float and the link sits on its own line
-  above the fields.
+  The "Set range" link floated outside the label's box, so a label that left no room
+  for it pushed the link onto the fields' line. The label now contains the float.
 
 ## 1.1.1 (2026-12-16)
 

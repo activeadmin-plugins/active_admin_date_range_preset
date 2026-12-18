@@ -43,48 +43,48 @@ describe 'where the "Set range" link sits', type: :feature, js: true do
     end
   end
 
-  # The label text and the floated link share one line. A label that fits on a
-  # line but leaves no room for the link used to push the link below the label
-  # box, onto the fields' line, and squeeze both fields. Lengths 20 and 52 never
-  # did; the ones in between did.
-  context 'in the sidebar filter with a long label' do
-    before do
-      ActiveAdmin.register Post do
-        config.filters = true
+  # A label whose text fits a line but leaves no room for the floated link must
+  # still contain it. The text is grown here into that window, so the example
+  # does not depend on the font.
+  context 'in the sidebar filter when the label text leaves no room for the link' do
+    before { visit '/admin/posts' }
 
-        filter :created_at, as: :date_range, label: 'a' * 20
-        filter :updated_at, as: :date_range, label: 'b' * 29
-        filter :published_at, as: :date_range, label: 'c' * 34
-      end
-      Rails.application.reload_routes!
-      visit '/admin/posts'
-      page.find('#q_published_at_input a.btn_timerange')
+    let(:result) do
+      page.evaluate_script(<<~JS)
+        (function () {
+          var wrap  = document.querySelector('#{PageHelpers::FILTER}');
+          var label = wrap.querySelector('label');
+          var link  = wrap.querySelector('a.btn_timerange');
+          var field = wrap.querySelector('input:not([type="hidden"])');
+          var text  = Array.prototype.find.call(label.childNodes, function (n) { return n.nodeType === 3; });
+          var range = document.createRange();
+          var width = function (e) { return e.getBoundingClientRect().width; };
+          var before = width(field);
+          var room = width(link) + parseFloat(getComputedStyle(link).marginRight);
+          var fits = false;
+          for (var n = 1; n < 200 && !fits; n++) {
+            text.nodeValue = new Array(n + 1).join('a');
+            range.selectNode(text);
+            var used = width(range);
+            fits = used <= width(label) && used + room > width(label);
+          }
+          return { fits: fits, before: before, after: width(field),
+                   labelBottom: label.getBoundingClientRect().bottom,
+                   linkBottom: link.getBoundingClientRect().bottom };
+        })();
+      JS
     end
 
-    let(:geometries) do
-      %w[created_at updated_at published_at].map do |name|
-        page.evaluate_script(<<~JS)
-          (function () {
-            var wrap  = document.querySelector('#q_#{name}_input');
-            var label = wrap.querySelector('label').getBoundingClientRect();
-            var link  = wrap.querySelector('a.btn_timerange').getBoundingClientRect();
-            var field = wrap.querySelector('input:not([type="hidden"])').getBoundingClientRect();
-            return { labelBottom: label.bottom, linkBottom: link.bottom, fieldWidth: field.width };
-          })();
-        JS
-      end
+    it 'finds a label length in the window' do
+      expect(result['fits']).to be(true)
     end
 
     it 'keeps the link inside the label box' do
-      geometries.each do |g|
-        expect(g['linkBottom']).to be <= g['labelBottom'] + 1
-      end
+      expect(result['linkBottom']).to be <= result['labelBottom'] + 1
     end
 
-    it 'leaves the fields as wide as with a short label' do
-      widths = geometries.map { |g| g['fieldWidth'] }
-
-      expect(widths.max - widths.min).to be < 1
+    it 'keeps the fields as wide as they were' do
+      expect(result['after']).to be_within(1).of(result['before'])
     end
   end
 
