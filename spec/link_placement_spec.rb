@@ -43,6 +43,51 @@ describe 'where the "Set range" link sits', type: :feature, js: true do
     end
   end
 
+  # A label whose text fits a line but leaves no room for the floated link must
+  # still contain it. The text is grown here into that window, so the example
+  # does not depend on the font.
+  context 'in the sidebar filter when the label text leaves no room for the link' do
+    before { visit '/admin/posts' }
+
+    let(:result) do
+      page.evaluate_script(<<~JS)
+        (function () {
+          var wrap  = document.querySelector('#{PageHelpers::FILTER}');
+          var label = wrap.querySelector('label');
+          var link  = wrap.querySelector('a.btn_timerange');
+          var field = wrap.querySelector('input:not([type="hidden"])');
+          var text  = Array.prototype.find.call(label.childNodes, function (n) { return n.nodeType === 3; });
+          var range = document.createRange();
+          var width = function (e) { return e.getBoundingClientRect().width; };
+          var before = width(field);
+          var room = width(link) + parseFloat(getComputedStyle(link).marginRight);
+          var fits = false;
+          for (var n = 1; n < 200 && !fits; n++) {
+            text.nodeValue = new Array(n + 1).join('a');
+            range.selectNode(text);
+            var used = width(range);
+            fits = used <= width(label) && used + room > width(label);
+          }
+          return { fits: fits, before: before, after: width(field),
+                   labelBottom: label.getBoundingClientRect().bottom,
+                   linkBottom: link.getBoundingClientRect().bottom };
+        })();
+      JS
+    end
+
+    it 'finds a label length in the window' do
+      expect(result['fits']).to be(true)
+    end
+
+    it 'keeps the link inside the label box' do
+      expect(result['linkBottom']).to be <= result['labelBottom'] + 1
+    end
+
+    it 'keeps the fields as wide as they were' do
+      expect(result['after']).to be_within(1).of(result['before'])
+    end
+  end
+
   # The sidebar is the other half of the same CSS rule. There the label and the
   # link share a narrow panel, right alignment is what the README shows, and
   # nothing here should change it.

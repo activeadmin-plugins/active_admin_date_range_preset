@@ -23,6 +23,12 @@ li.datetime_preset_pair > label.datetime_preset_filter_label .btn_timerange {
   margin: 2px 0 0 0;
 }
 
+/* `flow-root` makes the label contain the floated link, so a long label cannot
+   push the link onto the fields' line and squeeze them. */
+div > label.datetime_preset_filter_label {
+  display: flow-root;
+}
+
 .block_timerange {
   position: absolute;
   z-index: 50;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2 (2026-12-18)
+
+### Fixed
+
+- A sidebar filter label of about 30 characters no longer squeezes the date fields.
+  The "Set range" link floated outside the label's box, so a label that left no room
+  for it pushed the link onto the fields' line. The label now contains the float.
+
 ## 1.1.1 (2026-12-16)
 
 ### Fixed
